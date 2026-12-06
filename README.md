@@ -1,12 +1,12 @@
-# Planta de Gas Aguada Norte · gemelo digital (demo)
+# Planta de gas Aguada Norte · gemelo digital (demo)
 
-Demo interactiva de una planta de tratamiento de gas y su yacimiento, estilo recorrida en dron.
-Sobre una única foto aérea 4K generada con IA, una cámara virtual vuela entre las áreas de la planta.
-Cada área muestra indicadores en vivo, que son simulados, y fichas de estado por equipo.
+Demo interactiva del gemelo digital de una planta de tratamiento de gas y su yacimiento.
+La vista aérea recorre las instalaciones sobre una imagen 4K; la versión 3D ofrece un modelo esquemático explorable.
+Cada área incluye indicadores simulados en tiempo real y fichas de estado y detalle técnico de los equipos.
 
-## Cómo verla
+## Cómo ejecutar la demo
 
-Abrí `index.html` en el navegador, siempre junto a la carpeta `img/`. Si querés servirla localmente:
+Abrí `index.html` en el navegador junto a la carpeta `img/`. Para servirla localmente:
 
 ```
 python -m http.server 8765
@@ -14,28 +14,28 @@ python -m http.server 8765
 
 y entrá a http://localhost:8765.
 
-## Qué tiene
+## Funciones principales
 
-- **11 áreas** que siguen el camino del gas:
-  - pad de pozos
-  - slug catcher
-  - separación de entrada
-  - aminas (CO₂)
+- **11 áreas** que representan el recorrido del gas:
+  - área de pozos
+  - recepción de gas y líquidos
+  - separación primaria
+  - tratamiento con aminas (CO₂)
   - deshidratación con TEG
-  - punto de rocío
-  - turbocompresión
-  - medición fiscal
+  - ajuste del punto de rocío
+  - compresión de gas para venta
+  - medición fiscal y entrega a gasoducto
+  - tratamiento de condensado
+  - sistema de antorcha
   - energía y sala de control
-  - condensado
-  - antorcha
-- **38 equipos** con ficha: estado, índice de salud, indicadores en tiempo real con tendencia, ficha técnica e historial.
-- **Vuelo en dron** (botón ▶): recorrido automático con HUD de dron (REC, altura, velocidad, rumbo, GPS) que se detiene en los equipos con alertas.
+- **38 equipos** con estado, índice de salud, indicadores simulados con tendencias, ficha técnica e historial.
+- **Recorrido con cámara tipo dron** (botón ▶): vuelo automático con datos de grabación, altura, velocidad, rumbo y GPS; se detiene en los equipos con alertas.
 - **Navegación**:
-  - clic en un área o en los botones de abajo;
-  - arrastrar para moverse y rueda para hacer zoom;
-  - ← → para pasar de área y Esc para volver;
+  - seleccionar un área o uno de los botones inferiores;
+  - arrastrar para desplazarse y usar la rueda para acercar o alejar;
+  - ← → para cambiar de área y Esc para volver;
   - minimapa arriba a la derecha.
-- **Escena viva**:
+- **Elementos animados**:
   - llama de antorcha animada con humo;
   - vapor en la regeneradora de aminas;
   - gases calientes y refracción sobre las chimeneas de las turbinas;
@@ -49,9 +49,10 @@ y entrá a http://localhost:8765.
 | Archivo | Qué es |
 |---|---|
 | `index.html` | Versión actual: planta realista, cámara continua tipo dron |
+| `version-3d.html` | Explorador 3D esquemático e interactivo de las áreas y sus equipos |
 | `version-maqueta.html` | Versión anterior: estilo maqueta, una imagen por área |
 | `version-petroleo.html` | Primera versión: yacimiento de petróleo |
 | `img/planta/` | Foto aérea 4K, miniatura y mosaicos de alta resolución |
 | `img/gas/`, `img/v1-petroleo/` | Imágenes de las versiones anteriores |
 
-Todo el contenido es genérico: nombres, TAGs y valores son ficticios.
+Los nombres, TAGs y valores son ficticios; no representan una instalación ni datos operativos reales.

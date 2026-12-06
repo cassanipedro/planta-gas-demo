@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Planta de Gas Aguada Norte</title>
+<title>Planta de gas Aguada Norte</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap">
 <link rel="preload" as="image" href="img/planta/aerea-sm.jpg">
@@ -154,6 +154,7 @@ body.drone #topleft,body.drone #topcenter,body.drone #summary,body.drone #mini{o
 .pill{display:inline-flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--glass-br);
   border-radius:999px;padding:9px 16px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
   font-size:13px;cursor:pointer;transition:border-color .2s,background .2s,opacity .4s;white-space:nowrap;}
+.pill-link{text-decoration:none;}
 .pill:hover{border-color:rgba(255,255,255,.42);}
 .pill:focus-visible,.chip:focus-visible,#zpanel button:focus-visible,#card .close:focus-visible,#mini:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 .pill.static{cursor:default;}
@@ -340,10 +341,11 @@ body.zone .aerial-only{display:none !important;}
 <div id="hud">
   <div id="topleft"></div>
   <div id="topcenter">
-    <div class="t">Planta de Tratamiento de Gas · Aguada Norte</div>
-    <div class="s">Tocá un área para volar · arrastrá o usá la rueda para moverte</div>
+    <div class="t">Planta de tratamiento de gas · Aguada Norte</div>
+    <div class="s">Seleccioná un área para sobrevolarla · arrastrá o usá la rueda para navegar</div>
   </div>
   <div id="topright">
+    <a class="pill pill-link" href="version-3d.html">Explorar en 3D</a>
     <button class="pill" id="tourBtn" aria-pressed="false"></button>
     <div id="mini" role="button" tabindex="0" aria-label="Minimapa: tocá para mover la cámara"><img src="img/planta/aerea-sm.jpg" alt=""><i id="miniView"></i></div>
   </div>
@@ -353,7 +355,7 @@ body.zone .aerial-only{display:none !important;}
   <div id="card" role="dialog" aria-label="Ficha de equipo"></div>
 </div>
 
-<div id="intro"><div class="t">Planta de Tratamiento de Gas · Aguada Norte</div><div class="bar"><i></i></div><small>Cargando gemelo digital…</small></div>
+<div id="intro"><div class="t">Planta de tratamiento de gas · Aguada Norte</div><div class="bar"><i></i></div><small>Cargando el gemelo digital…</small></div>
 
 <script>
 'use strict';
@@ -372,27 +374,27 @@ const SEV={'Operativo':0,'Mantenimiento':1,'Alerta':2,'Fuera de servicio':3};
 /* Coordenadas en % de la imagen aérea.
    x,y: dónde se ancla la etiqueta del área · cam: encuadre del dron sobre el área (z = acercamiento) */
 const ZONES=[
-  {id:'pad',nombre:'Pad de pozos AN-12',x:45.2,y:20.6,cam:{x:45,y:24,z:3},zf:3.4,desc:'Gas no convencional · 4 pozos horizontales',
+  {id:'pad',nombre:'Área de pozos AN-12',x:45.2,y:20.6,cam:{x:45,y:24,z:3},zf:3.4,desc:'Producción de gas no convencional · 4 pozos horizontales',
    kpis:[k('Producción del pad','MMm³/d',1.62,2,1.4,1.9),k('Presión de cabeza','bar',180,0,150,210),k('Agua de flowback','m³/d',46,0,0,80)]},
-  {id:'slug',nombre:'Slug catcher y colector',x:11,y:50,cam:{x:13,y:56,z:3},desc:'Recepción de gas de 6 pads',
+  {id:'slug',nombre:'Recepción de gas y líquidos',x:11,y:50,cam:{x:13,y:56,z:3},desc:'Gas de 6 áreas de pozos · separación de líquidos',
    kpis:[k('Gas de entrada','MMm³/d',6.92,2,6,7.5),k('Presión de llegada','bar',74.5,1,65,85),k('Líquidos','%',38,0,10,70)]},
-  {id:'separacion',nombre:'Separación de entrada',x:21.5,y:54.5,cam:{x:27,y:56,z:3},desc:'Remoción de líquidos y partículas',
+  {id:'separacion',nombre:'Separación primaria',x:21.5,y:54.5,cam:{x:27,y:56,z:3},desc:'Separación de líquidos y partículas',
    kpis:[k('Condensado','m³/d',420,0,300,520),k('Agua de producción','m³/d',85,0,0,140),k('ΔP filtros','bar',.86,2,0,.8,.012)]},
-  {id:'aminas',nombre:'Endulzamiento con aminas',x:24.5,y:25,cam:{x:29.5,y:40,z:2.6},desc:'Remoción de CO₂ · MDEA 45 %',
+  {id:'aminas',nombre:'Tratamiento de gas con aminas',x:24.5,y:25,cam:{x:29.5,y:40,z:2.6},desc:'Remoción de CO₂ con MDEA al 45 %',
    kpis:[k('CO₂ entrada','%',3.8,2,0,4.5),k('CO₂ salida','%',1.6,2,0,2),k('Carga de amina','mol/mol',.42,2,0,.5)]},
-  {id:'deshidratacion',nombre:'Deshidratación con TEG',x:39.7,y:31,cam:{x:42,y:42,z:3},desc:'Ajuste de contenido de agua',
+  {id:'deshidratacion',nombre:'Deshidratación con TEG',x:39.7,y:31,cam:{x:42,y:42,z:3},desc:'Reducción del contenido de agua del gas',
    kpis:[k('Agua en gas','mg/Sm³',58,0,0,65),k('Pureza TEG','%',99.2,1,98.8,100,.04),k('Circulación TEG','m³/h',4.6,1,3.5,6)]},
-  {id:'dewpoint',nombre:'Ajuste de punto de rocío',x:50.5,y:43,cam:{x:50,y:50,z:2.8},desc:'Turboexpansión criogénica · recuperación de NGL',
+  {id:'dewpoint',nombre:'Ajuste del punto de rocío',x:50.5,y:43,cam:{x:50,y:50,z:2.8},desc:'Recuperación de líquidos del gas natural (NGL) por turboexpansión criogénica',
    kpis:[k('Punto de rocío HC','°C',-14.2,1,null,-4,.25),k('Salida cold box','°C',-38,1,-45,-32,.3),k('NGL recuperado','m³/d',310,0,250,360)]},
-  {id:'compresion',nombre:'Turbocompresión de venta',x:71.6,y:45,cam:{x:71.5,y:51,z:2.2},desc:'3 × 12 MW · descarga a gasoducto',
+  {id:'compresion',nombre:'Compresión de gas para venta',x:71.6,y:45,cam:{x:71.5,y:51,z:2.2},desc:'3 unidades de 12 MW · descarga hacia el gasoducto',
    kpis:[k('Potencia total','MW',34.2,1,0,35.7),k('Presión de descarga','bar',92,1,85,98),k('Disponibilidad','%',97.6,1,95,100,.05)]},
-  {id:'medicion',nombre:'Medición fiscal y gasoducto',x:82,y:65,cam:{x:84,y:68,z:3},desc:'Entrega al gasoducto troncal',
+  {id:'medicion',nombre:'Medición fiscal y entrega de gas',x:82,y:65,cam:{x:84,y:68,z:3},desc:'Entrega de gas al gasoducto troncal',
    kpis:[k('Gas a venta','MMm³/d',6.61,2,6,7.2),k('Poder calorífico','kcal/m³',9310,0,8850,10200,12),k('Presión gasoducto','bar',68.2,1,60,75)]},
-  {id:'condensado',nombre:'Condensado y despacho',x:62.8,y:30.5,cam:{x:65,y:34,z:2.6},desc:'Estabilización, almacenaje y carga a camión',
+  {id:'condensado',nombre:'Tratamiento de condensado',x:62.8,y:30.5,cam:{x:65,y:34,z:2.6},desc:'Estabilización, almacenamiento y carga en camiones',
    kpis:[k('RVP condensado','psi',10.4,1,0,12),k('Stock en tanques','m³',1840,0,600,5400,4),k('Despachos hoy','camiones',9,0,null,null,0)]},
-  {id:'antorcha',nombre:'Antorcha de planta',x:92.4,y:21,al:'b',cam:{x:90,y:31,z:3},desc:'Venteo de emergencia y seguridad',
+  {id:'antorcha',nombre:'Sistema de antorcha',x:92.4,y:21,al:'b',cam:{x:90,y:31,z:3},desc:'Quema controlada de gases y venteo de emergencia',
    kpis:[k('Gas a antorcha','Mm³/d',12,1,0,25),k('Pilotos con llama','de 3',2,0,3,3,0),k('Nivel KO drum','%',18,0,0,60)]},
-  {id:'energia',nombre:'Energía y sala de control',x:55,y:66,cam:{x:46,y:68,z:2.4},desc:'Generación propia · subestación 33 kV · DCS',
+  {id:'energia',nombre:'Energía y sala de control',x:55,y:66,cam:{x:46,y:68,z:2.4},desc:'Generación propia · subestación de 33 kV · sistema de control distribuido (DCS)',
    kpis:[k('Demanda eléctrica','MW',4.9,1,0,5.7),k('Factor de potencia','',.93,2,.9,1,.003),k('Gas combustible','Mm³/d',38,0,0,45)]},
 ];
 const ZBY=Object.fromEntries(ZONES.map(z=>[z.id,z]));
@@ -423,21 +425,21 @@ const ASSETS=[
    marca:'Indirecto a baño · 1,5 MMBtu/h',serie:'TAG AN12-H120',criticidad:'Media',instalado:'2024',ultInsp:'10/2026',proxMant:'04/2027',nota:'',
    kpis:[k('Temp. de salida','°C',42,1,35,50),k('Gas combustible','Mm³/d',1.4,2,0,2),k('Eficiencia','%',78,0,70,90)],
    hist:[['10/2026','Limpieza de quemador y tubo de fuego']]},
-  {id:'workover',g:'WO',nombre:'Equipo de workover',tipo:'Intervención de pozos',st:'pad',x:45.3,y:21.6,estado:'Mantenimiento',salud:69,
+  {id:'workover',g:'WO',nombre:'Equipo de intervención de pozos',tipo:'Intervención de pozos',st:'pad',x:45.3,y:21.6,estado:'Mantenimiento',salud:69,
    marca:'Equipo de 550 HP',serie:'WO-07',criticidad:'Media',instalado:'—',ultInsp:'18/11/2026',proxMant:'En curso',
    nota:'Intervención programada en AN-12-5h: limpieza de arena y cambio de tubing.',
    kpis:[k('Avance de la intervención','%',62,0,null,null,0),k('Días en el pad','d',4,0,null,null,0)],
    hist:[['18/11/2026','Montaje de equipo en AN-12']]},
   /* Slug catcher */
-  {id:'slugcatcher',g:'SC',nombre:'Slug catcher SC-100',tipo:'Recepción',st:'slug',x:11.8,y:54,estado:'Operativo',salud:89,
+  {id:'slugcatcher',g:'SC',nombre:'Separador de líquidos SC-100',tipo:'Recepción y separación de líquidos',st:'slug',x:11.8,y:54,estado:'Operativo',salud:89,
    marca:'Tipo dedos · 8 × 48"',serie:'TAG PTG-SC100',criticidad:'Alta',instalado:'2023',ultInsp:'08/2026',proxMant:'08/2027',nota:'',
    kpis:[k('Nivel de líquidos','%',38,0,10,70),k('Presión','bar',74.5,1,65,85),k('Volumen de líquido','m³',212,0,0,450)],
    hist:[['08/2026','Medición de espesores por UT: OK']]},
-  {id:'manifold',g:'MF',nombre:'Manifold de entrada',tipo:'Colector',st:'slug',x:7,y:63.5,estado:'Operativo',salud:92,
+  {id:'manifold',g:'MF',nombre:'Colector de entrada',tipo:'Colector',st:'slug',x:7,y:63.5,estado:'Operativo',salud:92,
    marca:'Colector 24" · 6 bocas',serie:'TAG PTG-MF01',criticidad:'Alta',instalado:'2023',ultInsp:'10/2026',proxMant:'10/2027',nota:'',
    kpis:[k('Caudal total','MMm³/d',6.92,2,6,7.5),k('Temperatura','°C',31,1,15,45)],
    hist:[['10/2026','Prueba funcional de ESD de entrada']]},
-  {id:'receptor',g:'PR',nombre:'Trampa receptora de scraper',tipo:'Integridad',st:'slug',x:5.3,y:57,estado:'Mantenimiento',salud:74,
+  {id:'receptor',g:'PR',nombre:'Trampa receptora de raspador (scraper)',tipo:'Integridad',st:'slug',x:5.3,y:57,estado:'Mantenimiento',salud:74,
    marca:'20" ANSI 600',serie:'TAG PTG-PR01',criticidad:'Media',instalado:'2023',ultInsp:'19/11/2026',proxMant:'En curso',
    nota:'Inspección de cierre rápido y recambio de o-rings en ventana programada.',
    kpis:[k('Días desde última corrida','d',12,0,0,30,0),k('Presión','bar',74.1,1,65,85)],
@@ -475,7 +477,7 @@ const ASSETS=[
    kpis:[k('Vibración P-320A','mm/s',6.4,1,0,4.5),k('Caudal','m³/h',212,0,180,240),k('Temp. rodamiento','°C',78,0,0,85)],
    hist:[['21/11/2026','Vibración sobre umbral · cambio a bomba B'],['05/2026','Alineación láser']]},
   /* Deshidratación */
-  {id:'contactorteg',g:'T4',nombre:'Contactora de glicol T-400',tipo:'Deshidratación',st:'deshidratacion',x:39.7,y:36.5,estado:'Operativo',salud:88,
+  {id:'contactorteg',g:'T4',nombre:'Torre contactora de TEG T-400',tipo:'Deshidratación',st:'deshidratacion',x:39.7,y:36.5,estado:'Operativo',salud:88,
    marca:'Ø 2,0 m · empaque estructurado',serie:'TAG PTG-T400',criticidad:'Alta',instalado:'2023',ultInsp:'07/2026',proxMant:'Parada 2027',nota:'',
    kpis:[k('Agua en gas tratado','mg/Sm³',58,0,0,65),k('Temp. de gas','°C',32,1,20,40),k('ΔP de torre','bar',.22,2,0,.5)],
    hist:[['07/2026','Inspección de demister: OK']]},
@@ -529,7 +531,7 @@ const ASSETS=[
    nota:'Calibración mensual con gas patrón en curso; valores retenidos.',
    kpis:[k('Poder calorífico','kcal/m³',9310,0,8850,10200,12),k('CO₂','%',1.6,2,0,2),k('Densidad relativa','',.612,3,.55,.7,.001)],
    hist:[['23/11/2026','Calibración mensual en curso'],['10/2026','Cambio de columna C2']]},
-  {id:'lanzador',g:'PL',nombre:'Trampa lanzadora de scraper',tipo:'Integridad',st:'medicion',x:89.4,y:69.6,estado:'Operativo',salud:87,
+  {id:'lanzador',g:'PL',nombre:'Trampa lanzadora de raspador (scraper)',tipo:'Integridad',st:'medicion',x:89.4,y:69.6,estado:'Operativo',salud:87,
    marca:'24" ANSI 600',serie:'TAG PTG-PL01',criticidad:'Media',instalado:'2023',ultInsp:'10/2026',proxMant:'04/2027',nota:'',
    kpis:[k('Presión del gasoducto','bar',68.2,1,60,75),k('Días desde última corrida','d',34,0,0,60,0)],
    hist:[['10/2026','Corrida de scraper instrumentado (ILI)']]},
@@ -547,7 +549,7 @@ const ASSETS=[
    kpis:[k('Caudal de carga','m³/h',85,0,0,110),k('Despachos hoy','camiones',9,0,null,null,0)],
    hist:[['10/2026','Contraste de medidor Coriolis']]},
   /* Antorcha */
-  {id:'tea',g:'FL',nombre:'Tea de antorcha',tipo:'Venteo y seguridad',st:'antorcha',x:91.6,y:33.9,estado:'Operativo',salud:82,
+  {id:'tea',g:'FL',nombre:'Antorcha elevada FL-01',tipo:'Venteo y seguridad',st:'antorcha',x:91.6,y:33.9,estado:'Operativo',salud:82,
    marca:'Elevada 24" · 30 m',serie:'TAG PTG-FL01',criticidad:'Alta',instalado:'2023',ultInsp:'07/2026',proxMant:'07/2027',nota:'',
    kpis:[k('Gas a antorcha','Mm³/d',12,1,0,25),k('Gas de purga','m³/h',18,0,10,30)],
    hist:[['07/2026','Inspección con dron: tip en condición']]},
@@ -556,12 +558,12 @@ const ASSETS=[
    nota:'Termocupla del piloto 2 sin señal. Verificación y recambio programados.',
    kpis:[k('Pilotos con llama','de 3',2,0,3,3,0),k('Temp. piloto 1','°C',612,0,400,null),k('Temp. piloto 3','°C',598,0,400,null)],
    hist:[['20/11/2026','Pérdida de señal TC piloto 2 · OT generada']]},
-  {id:'kodrum',g:'KO',nombre:'KO drum V-950',tipo:'Venteo y seguridad',st:'antorcha',x:94.3,y:39,estado:'Operativo',salud:86,
+  {id:'kodrum',g:'KO',nombre:'Separador de líquidos de antorcha V-950',tipo:'Venteo y seguridad',st:'antorcha',x:94.3,y:39,estado:'Operativo',salud:86,
    marca:'Separador de líquidos horizontal',serie:'TAG PTG-V950',criticidad:'Media',instalado:'2023',ultInsp:'07/2026',proxMant:'07/2027',nota:'',
    kpis:[k('Nivel','%',18,0,0,60),k('Presión','bar',.4,2,0,1.5)],
    hist:[['07/2026','Drenaje y prueba de alarma de nivel']]},
   /* Energía */
-  {id:'generadores',g:'G8',nombre:'Motogeneradores G-801A/B/C',tipo:'Generación eléctrica',st:'energia',x:58.4,y:68.3,estado:'Operativo',salud:86,
+  {id:'generadores',g:'G8',nombre:'Generadores a gas G-801A/B/C',tipo:'Generación eléctrica',st:'energia',x:58.4,y:68.3,estado:'Operativo',salud:86,
    marca:'Motor a gas · 3 × 1,9 MW',serie:'TAG PTG-G801',criticidad:'Alta',instalado:'2023',ultInsp:'11/2026',proxMant:'Mant. 4.000 h',nota:'',
    kpis:[k('Potencia generada','MW',4.9,1,0,5.7),k('Carga por unidad','%',86,0,0,95),k('Temp. de agua de camisa','°C',88,0,70,96)],
    hist:[['11/2026','Cambio de bujías G-801B']]},
@@ -569,7 +571,7 @@ const ASSETS=[
    marca:'33 / 6,6 kV · 10 MVA',serie:'TAG PTG-TR01',criticidad:'Alta',instalado:'2023',ultInsp:'09/2026',proxMant:'09/2027',nota:'',
    kpis:[k('Carga','%',58,0,0,90),k('Temp. de aceite','°C',61,0,0,85)],
    hist:[['09/2026','Análisis de gases disueltos: normal']]},
-  {id:'scada',g:'DC',nombre:'Sala de control · DCS',tipo:'Control y seguridad',st:'energia',x:29.4,y:67.6,estado:'Operativo',salud:95,
+  {id:'scada',g:'DC',nombre:'Sala de control y sistema DCS',tipo:'Control y seguridad',st:'energia',x:29.4,y:67.6,estado:'Operativo',salud:95,
    marca:'DCS redundante + SIS',serie:'TAG PTG-CCR',criticidad:'Alta',instalado:'2023',ultInsp:'11/2026',proxMant:'05/2027',nota:'',
    kpis:[k('Alarmas activas','',7,0,0,10,0),k('Lazos en automático','%',96,0,92,100,.1),k('Disponibilidad de red','%',99.9,1,99.5,100,.02)],
    hist:[['11/2026','Prueba funcional de SIS en lazos de ESD']]},

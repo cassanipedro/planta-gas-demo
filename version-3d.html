@@ -1,0 +1,1071 @@
+<!--
+THESIS: Explore the gas process as a plant you can orbit, not a flat image you can only fly over.
+OWN-WORLD: A graphite control room frames sunlit steel, sand-colored terrain, safety amber, and restrained status colors.
+STORY: Move from the well pad through treatment to sales, then inspect the simulated state of each modeled asset.
+FIRST VIEWPORT: A full-screen oblique plant model sits between a process-area index on the left and a live selection inspector on the right.
+FORM: An interactive 3D companion to the existing overview; orbit, zoom, focus, and select equipment without replacing the original experience.
+-->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111817">
+<title>Explorador 3D · Planta de gas Aguada Norte</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --ink:#101716;
+  --panel:#151e1c;
+  --panel-raised:#1b2623;
+  --line:rgba(232,236,222,.13);
+  --text:#f2f0e8;
+  --muted:#aeb8ad;
+  --quiet:#839087;
+  --amber:#f1a64a;
+  --green:#66d29a;
+  --yellow:#f2c361;
+  --blue:#79bdf0;
+  --red:#ff8173;
+  --sans:'Inter',system-ui,sans-serif;
+  --display:'Space Grotesk',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:#b4ad97;color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+button,a{font:inherit}
+button{color:inherit}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}
+.scene-wash{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(8,15,14,.2),transparent 25%,transparent 72%,rgba(8,15,14,.28))}
+#scene-labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.scene-tag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;max-width:280px;padding:8px 11px;border:1px solid rgba(19,27,24,.23);border-radius:4px;background:rgba(20,29,26,.88);color:#f7f3e7;text-align:left;white-space:nowrap;box-shadow:0 6px 18px rgba(14,20,18,.2);pointer-events:auto;cursor:pointer;transition:background .18s,border-color .18s,opacity .18s}
+.scene-tag:hover,.scene-tag[aria-pressed="true"]{background:#222d29;border-color:rgba(241,166,74,.76)}
+.scene-tag .tag-name{overflow:hidden;text-overflow:ellipsis;font-family:var(--display);font-size:11px;font-weight:600}
+.scene-tag .tag-count{color:#d4d7cb;font-family:var(--mono);font-size:9px}
+.status-dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--green)}
+.status-dot.alert{background:var(--yellow)}
+.status-dot.maintenance{background:var(--blue)}
+.status-dot.offline{background:var(--red)}
+.topbar{position:fixed;z-index:5;top:14px;left:16px;right:16px;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 15px;border:1px solid rgba(236,238,222,.15);background:rgba(16,23,22,.95);box-shadow:0 10px 32px rgba(8,13,12,.18)}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(241,166,74,.7);color:var(--amber);font:600 11px var(--mono);letter-spacing:-.08em}
+.brand-copy{display:grid;gap:2px;min-width:0}
+.brand-copy strong{font:600 12px var(--display);letter-spacing:.08em}
+.brand-copy span,.top-state,.top-actions .mode-link{font:500 9px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.top-state{display:flex;align-items:center;gap:9px}
+.state-pip{width:6px;height:6px;border-radius:50%;background:var(--amber)}
+.top-actions{display:flex;align-items:center;gap:7px}
+.mode-link,.tool-button{min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;border:1px solid var(--line);background:transparent;color:var(--text);text-decoration:none;font-size:11px;cursor:pointer;transition:background .16s,border-color .16s}
+.mode-link:hover,.tool-button:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.34)}
+.tool-button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+.tool-button:focus-visible,.mode-link:focus-visible,.area-button:focus-visible,.asset-button:focus-visible,.scene-tag:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.tool-button svg,.mode-link svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6}
+.panel{position:fixed;z-index:4;top:82px;bottom:18px;display:flex;flex-direction:column;border:1px solid rgba(236,238,222,.13);background:rgba(16,23,22,.95);box-shadow:0 16px 44px rgba(8,13,12,.22)}
+#area-panel{left:16px;width:230px}
+#inspect-panel{right:16px;width:270px}
+.panel-head{padding:18px 17px 14px;border-bottom:1px solid var(--line)}
+.panel-head h2,.panel-head h3{margin:0;color:var(--text);font:600 16px var(--display);letter-spacing:-.025em}
+.panel-head p{margin:6px 0 0;color:var(--muted);font-size:10px;line-height:1.55}
+.panel-overline{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;color:var(--quiet);font:500 9px var(--mono);letter-spacing:.09em;text-transform:uppercase}
+.panel-overline b{color:var(--amber);font-weight:500}
+#area-list{overflow:auto;overscroll-behavior:contain;padding:7px;scrollbar-color:#47524b transparent;scrollbar-width:thin}
+.area-button{width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:43px;padding:7px 8px;border:1px solid transparent;background:transparent;text-align:left;cursor:pointer;transition:background .16s,border-color .16s}
+.area-button:hover{background:rgba(255,255,255,.045)}
+.area-button[aria-pressed="true"]{border-color:rgba(241,166,74,.43);background:rgba(241,166,74,.09)}
+.area-index{color:var(--quiet);font:500 9px var(--mono);font-variant-numeric:tabular-nums}
+.area-name{display:-webkit-box;overflow:hidden;color:#e8e8dc;font-size:10.5px;font-weight:500;line-height:1.3;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.area-count{display:flex;align-items:center;gap:5px;color:var(--muted);font:500 9px var(--mono)}
+.area-count .status-dot{width:6px;height:6px}
+.panel-foot{margin-top:auto;padding:13px 15px;border-top:1px solid var(--line);color:var(--quiet);font-size:9px;line-height:1.6}
+.panel-foot strong{color:var(--muted);font-weight:500}
+#inspector{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#47524b transparent;scrollbar-width:thin}
+.inspector-content{padding:17px}
+.inspector-title{margin:0;color:var(--text);font:600 20px/1.18 var(--display);letter-spacing:-.035em}
+.inspector-description{margin:8px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
+.state-line{display:flex;align-items:center;gap:8px;margin-top:13px;color:var(--muted);font-size:10px}
+.state-line strong{color:var(--text);font-weight:500}
+.divider{height:1px;margin:17px 0;background:var(--line)}
+.section-label{margin:0 0 9px;color:var(--quiet);font:500 9px var(--mono);letter-spacing:.09em;text-transform:uppercase}
+.fact-list{display:grid;gap:0;margin:0}
+.fact{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(236,238,222,.07);font-size:10px}
+.fact dt{color:var(--muted)}
+.fact dd{margin:0;color:var(--text);font:500 10px var(--mono);text-align:right}
+.asset-list{display:grid;gap:2px}
+.asset-button{width:100%;display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:35px;padding:6px 7px;border:1px solid transparent;background:transparent;text-align:left;cursor:pointer}
+.asset-button:hover,.asset-button[aria-pressed="true"]{border-color:rgba(236,238,222,.12);background:rgba(255,255,255,.045)}
+.asset-button .status-dot{width:6px;height:6px}
+.asset-name{overflow:hidden;color:#e8e8dc;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.asset-state{color:var(--muted);font-size:9px}
+.health-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:15px;color:var(--muted);font-size:10px}
+.health-row strong{color:var(--text);font:500 11px var(--mono)}
+.health-track{height:3px;margin-top:8px;background:rgba(255,255,255,.11)}
+.health-track span{display:block;width:100%;height:100%;transform:scaleX(var(--health));transform-origin:left center;background:var(--green);transition:transform .25s,background .25s}
+.note{margin:15px 0 0;padding:10px 11px;border:1px solid rgba(241,166,74,.23);color:#d9d5c7;font-size:10px;line-height:1.6}
+.note strong{color:var(--amber);font-weight:500}
+.overview-facts{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:19px;background:var(--line)}
+.overview-facts div{min-height:62px;padding:11px;background:var(--panel)}
+.overview-facts b{display:block;color:var(--text);font:500 17px var(--display)}
+.overview-facts span{display:block;margin-top:4px;color:var(--muted);font-size:9px}
+.legend{position:fixed;z-index:3;left:50%;bottom:18px;display:flex;align-items:center;justify-content:center;transform:translateX(-50%);pointer-events:none}
+.legend-help,.legend-states{display:flex;align-items:center;gap:13px;padding:9px 11px;border:1px solid rgba(19,27,24,.18);background:rgba(20,29,26,.86);color:#e8e8dc}
+.legend-help{display:none;font-size:9px}
+.legend-help kbd{padding:2px 5px;border:1px solid rgba(255,255,255,.2);color:#fff;font:500 9px var(--mono)}
+.legend-states{gap:11px}
+.legend-states span{display:flex;align-items:center;gap:5px;color:#e0e1d7;font-size:9px}
+.legend-states .status-dot{width:6px;height:6px}
+#fatal{position:fixed;z-index:10;inset:0;display:none;place-items:center;padding:24px;background:#111817}
+#fatal.show{display:grid}
+#fatal div{max-width:450px;padding:24px;border:1px solid var(--line);background:var(--panel)}
+#fatal h1{margin:0 0 9px;font:600 20px var(--display)}
+#fatal p{margin:0;color:var(--muted);font-size:13px;line-height:1.65}
+@media(max-width:1050px){
+  #area-panel{width:220px}
+  #inspect-panel{width:260px}
+  .top-state{display:none}
+}
+@media(max-width:760px){
+  .topbar{top:8px;left:8px;right:8px;min-height:48px;padding:0 10px}
+  .brand-mark{width:30px;height:30px}
+  .brand-copy strong{font-size:10px}
+  .brand-copy span,.mode-link span{font-size:8px}
+  .top-actions{gap:5px}
+  .mode-link,.tool-button{min-height:31px;padding:0 8px;font-size:9px}
+  #area-panel{top:64px;left:8px;right:8px;bottom:auto;width:auto;height:82px}
+  #area-panel .panel-head{display:none}
+  #area-panel #area-list{display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;padding:7px}
+  .area-button{width:190px;min-width:190px;min-height:58px;grid-template-columns:19px minmax(0,1fr) auto;padding:7px}
+  .area-index{font-size:8px}
+  .area-name{white-space:normal;line-height:1.3}
+  #area-panel .panel-foot{display:none}
+  #inspect-panel{top:auto;right:8px;bottom:8px;left:8px;width:auto;max-height:34vh;min-height:190px}
+  .panel-head{padding:12px 14px 10px}
+  .panel-head h2,.panel-head h3{font-size:14px}
+  .inspector-content{padding:12px 14px}
+  .inspector-title{font-size:17px}
+  .divider{margin:12px 0}
+  .asset-button{min-height:31px}
+  .legend{left:8px;right:8px;bottom:calc(34vh + 18px);transform:none;justify-content:flex-end}
+  .legend-help{display:none}
+  .legend-states{gap:8px;padding:7px 8px}
+  .legend-states span{font-size:8px}
+  .scene-tag{max-width:180px;padding:6px 8px}
+  .scene-tag .tag-name{font-size:9px}
+  .scene-tag .tag-count{font-size:8px}
+}
+@media(max-width:420px){
+  .brand-copy span{display:none}
+  .mode-link{padding:0 7px}
+  .mode-link svg{display:none}
+  .tool-button{padding:0 7px}
+  #inspect-panel{max-height:36vh}
+  .legend{bottom:calc(36vh + 18px)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+</style>
+</head>
+<body>
+<canvas id="scene" role="img" aria-label="Modelo tridimensional interactivo de la planta de gas Aguada Norte"></canvas>
+<div class="scene-wash" aria-hidden="true"></div>
+<div id="scene-labels" aria-label="Áreas de la planta"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">AN</span>
+    <div class="brand-copy">
+      <strong>AGUADA NORTE</strong>
+      <span>Modelo 3D esquemático</span>
+    </div>
+  </div>
+  <div class="top-state"><span class="state-pip"></span>Demostración · datos simulados</div>
+  <nav class="top-actions" aria-label="Controles de visualización">
+    <button class="tool-button" id="reset-view" type="button" title="Restablecer encuadre">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 8a6.6 6.6 0 1 1 .8 5.2M3.5 3.8V8h4.2"/></svg><span>Encuadre</span>
+    </button>
+    <button class="tool-button" id="top-view" type="button" aria-pressed="false" title="Alternar vista superior">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5 10 3l7 3.5v7L10 17l-7-3.5zM10 3v14M3 6.5l7 3.6 7-3.6"/></svg><span>Superior</span>
+    </button>
+    <a class="mode-link" href="index.html" title="Volver a la vista aérea">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.2 10 3l7 6.2v7.3h-5v-4.8H8v4.8H3z"/></svg><span>Vista aérea</span>
+    </a>
+  </nav>
+</header>
+
+<aside class="panel" id="area-panel" aria-label="Áreas de proceso">
+  <div class="panel-head">
+    <div class="panel-overline"><span>Recorrido del gas</span><b>11 áreas</b></div>
+    <h2>Áreas de proceso</h2>
+    <p>Seleccioná un área para enfocar el modelo y consultar sus equipos.</p>
+  </div>
+  <nav id="area-list" aria-label="Seleccionar área"></nav>
+  <div class="panel-foot"><strong>Controles:</strong> arrastrá para orbitar · rueda para acercar · seleccioná un equipo para ver su estado</div>
+</aside>
+
+<aside class="panel" id="inspect-panel" aria-label="Inspector de área y equipos">
+  <div class="panel-head">
+    <div class="panel-overline"><span>Inspector de planta</span><b id="selection-index">Vista general</b></div>
+    <h2 id="panel-heading">Modelo de proceso</h2>
+  </div>
+  <div id="inspector" aria-live="polite"></div>
+</aside>
+
+<div class="legend" aria-label="Ayuda y leyenda de estados">
+  <div class="legend-help"><kbd>ARRASTRAR</kbd> Orbitar <kbd>RUEDA</kbd> Acercar <kbd>HOME</kbd> Restablecer</div>
+  <div class="legend-states">
+    <span><i class="status-dot"></i>Operativo</span>
+    <span><i class="status-dot alert"></i>Alerta</span>
+    <span><i class="status-dot maintenance"></i>Mantenimiento</span>
+  </div>
+</div>
+
+<div id="fatal" role="alert">
+  <div>
+    <h1>No se pudo iniciar la vista 3D</h1>
+    <p id="fatal-message">Verificá que el navegador permita WebGL y tenga conexión para cargar el motor gráfico. También podés volver a la vista aérea.</p>
+    <p style="margin-top:16px"><a class="mode-link" href="index.html">Volver a la vista aérea</a></p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
+<script>
+'use strict';
+const AREA_DATA=[
+  {id:'pad',name:'Área de pozos AN-12',desc:'Producción de gas no convencional · 4 pozos horizontales',x:-26,z:-11,w:9,d:7},
+  {id:'slug',name:'Recepción de gas y líquidos',desc:'Gas de 6 áreas de pozos · separación de líquidos',x:-18,z:-1,w:7,d:7},
+  {id:'separacion',name:'Separación primaria',desc:'Separación de líquidos y partículas',x:-10,z:-1,w:7,d:7},
+  {id:'aminas',name:'Tratamiento de gas con aminas',desc:'Remoción de CO₂ con MDEA al 45 %',x:-5,z:-9,w:7,d:7},
+  {id:'deshidratacion',name:'Deshidratación con TEG',desc:'Reducción del contenido de agua del gas',x:3,z:-9,w:7,d:7},
+  {id:'dewpoint',name:'Ajuste del punto de rocío',desc:'Recuperación de NGL por turboexpansión criogénica',x:11,z:-9,w:7,d:7},
+  {id:'compresion',name:'Compresión de gas para venta',desc:'3 unidades de 12 MW · descarga hacia el gasoducto',x:18,z:-1,w:10,d:8},
+  {id:'medicion',name:'Medición fiscal y entrega de gas',desc:'Entrega de gas al gasoducto troncal',x:27,z:4,w:7,d:7},
+  {id:'condensado',name:'Tratamiento de condensado',desc:'Estabilización, almacenamiento y carga en camiones',x:16,z:10,w:9,d:7},
+  {id:'antorcha',name:'Sistema de antorcha',desc:'Quema controlada de gases y venteo de emergencia',x:28,z:-12,w:6,d:6},
+  {id:'energia',name:'Energía y sala de control',desc:'Generación propia · subestación de 33 kV · DCS',x:-4,z:10,w:8,d:7}
+];
+const ASSET_DATA=[
+  {id:'wh1',area:'pad',name:'Pozo AN-12-1h',kind:'well',type:'Pozo de gas',status:'Operativo',health:91},
+  {id:'wh2',area:'pad',name:'Pozo AN-12-2h',kind:'well',type:'Pozo de gas',status:'Operativo',health:88},
+  {id:'wh3',area:'pad',name:'Pozo AN-12-3h',kind:'well',type:'Pozo de gas',status:'Alerta',health:57},
+  {id:'wh4',area:'pad',name:'Pozo AN-12-4h',kind:'well',type:'Pozo de gas',status:'Operativo',health:90},
+  {id:'heater',area:'pad',name:'Calentador de línea H-120',kind:'heater',type:'Acondicionamiento',status:'Operativo',health:84},
+  {id:'workover',area:'pad',name:'Equipo de intervención de pozos',kind:'rig',type:'Intervención de pozos',status:'Mantenimiento',health:69},
+  {id:'slugcatcher',area:'slug',name:'Separador de líquidos SC-100',kind:'slug',type:'Recepción y separación de líquidos',status:'Operativo',health:89},
+  {id:'manifold',area:'slug',name:'Colector de entrada',kind:'manifold',type:'Colector',status:'Operativo',health:92},
+  {id:'receptor',area:'slug',name:'Trampa receptora de raspador',kind:'vessel',type:'Integridad',status:'Mantenimiento',health:74},
+  {id:'sepentrada',area:'separacion',name:'Separador trifásico V-200',kind:'vessel',type:'Separación',status:'Operativo',health:86},
+  {id:'filtro',area:'separacion',name:'Filtros coalescedores F-210A/B',kind:'filters',type:'Filtración',status:'Alerta',health:61},
+  {id:'aguaprod',area:'separacion',name:'Tratamiento de agua de producción',kind:'water',type:'Efluentes',status:'Operativo',health:83},
+  {id:'absorbedora',area:'aminas',name:'Torre absorbedora T-300',kind:'column',type:'Endulzamiento',status:'Operativo',health:90},
+  {id:'regeneradora',area:'aminas',name:'Torre regeneradora T-310',kind:'column',type:'Endulzamiento',status:'Operativo',health:85},
+  {id:'rehervidor',area:'aminas',name:'Rehervidor E-315',kind:'heater',type:'Intercambio',status:'Operativo',health:82},
+  {id:'bombasamina',area:'aminas',name:'Bombas de amina pobre P-320A/B',kind:'pump',type:'Bombeo',status:'Alerta',health:59},
+  {id:'contactorteg',area:'deshidratacion',name:'Torre contactora de TEG T-400',kind:'column',type:'Deshidratación',status:'Operativo',health:88},
+  {id:'regenteg',area:'deshidratacion',name:'Regenerador de TEG R-410',kind:'column',type:'Deshidratación',status:'Operativo',health:84},
+  {id:'bombasteg',area:'deshidratacion',name:'Bombas de glicol P-420A/B',kind:'pump',type:'Bombeo',status:'Mantenimiento',health:72},
+  {id:'turboexp',area:'dewpoint',name:'Turboexpansor-compresor TX-500',kind:'turbine',type:'Criogenia',status:'Operativo',health:87},
+  {id:'coldbox',area:'dewpoint',name:'Separador frío y cold box E-510',kind:'coldbox',type:'Criogenia',status:'Operativo',health:90},
+  {id:'chiller',area:'dewpoint',name:'Aeroenfriadores de propano K-520',kind:'cooler',type:'Refrigeración',status:'Operativo',health:81},
+  {id:'tc1',area:'compresion',name:'Turbocompresor TC-601',kind:'compressor',type:'Compresión',status:'Operativo',health:89},
+  {id:'tc2',area:'compresion',name:'Turbocompresor TC-602',kind:'compressor',type:'Compresión',status:'Alerta',health:62},
+  {id:'tc3',area:'compresion',name:'Turbocompresor TC-603',kind:'compressor',type:'Compresión',status:'Operativo',health:91},
+  {id:'aerodescarga',area:'compresion',name:'Aeroenfriadores de descarga',kind:'cooler',type:'Intercambio',status:'Operativo',health:83},
+  {id:'ultrasonico',area:'medicion',name:'Puente de medición ultrasónico',kind:'meter',type:'Medición fiscal',status:'Operativo',health:93},
+  {id:'cromatografo',area:'medicion',name:'Cromatógrafo de proceso AT-910',kind:'cabinet',type:'Calidad de gas',status:'Mantenimiento',health:76},
+  {id:'lanzador',area:'medicion',name:'Trampa lanzadora de raspador',kind:'vessel',type:'Integridad',status:'Operativo',health:87},
+  {id:'estabilizadora',area:'condensado',name:'Torre estabilizadora T-700',kind:'column',type:'Estabilización',status:'Operativo',health:86},
+  {id:'tkcond',area:'condensado',name:'Tanques de condensado TK-710/740',kind:'tank',type:'Almacenamiento',status:'Operativo',health:88},
+  {id:'cargadero',area:'condensado',name:'Cargadero de camiones',kind:'loading',type:'Despacho',status:'Operativo',health:90},
+  {id:'tea',area:'antorcha',name:'Antorcha elevada FL-01',kind:'flare',type:'Venteo y seguridad',status:'Operativo',health:82},
+  {id:'piloto',area:'antorcha',name:'Pilotos e ignición',kind:'pilot',type:'Venteo y seguridad',status:'Alerta',health:60},
+  {id:'kodrum',area:'antorcha',name:'Separador de líquidos de antorcha V-950',kind:'vessel',type:'Venteo y seguridad',status:'Operativo',health:86},
+  {id:'generadores',area:'energia',name:'Generadores a gas G-801A/B/C',kind:'generator',type:'Generación eléctrica',status:'Operativo',health:86},
+  {id:'trafo',area:'energia',name:'Transformador TR-01',kind:'transformer',type:'Subestación',status:'Operativo',health:90},
+  {id:'scada',area:'energia',name:'Sala de control y sistema DCS',kind:'building',type:'Control y seguridad',status:'Operativo',health:95}
+];
+const statusClass={'Operativo':'','Alerta':'alert','Mantenimiento':'maintenance','Fuera de servicio':'offline'};
+const areaById=Object.fromEntries(AREA_DATA.map(area=>[area.id,area]));
+const assetsByArea=Object.fromEntries(AREA_DATA.map(area=>[area.id,ASSET_DATA.filter(asset=>asset.area===area.id)]));
+const areaStatus=area=>assetsByArea[area.id].reduce((worst,asset)=>(
+  ['Operativo','Mantenimiento','Alerta','Fuera de servicio'].indexOf(asset.status)>
+  ['Operativo','Mantenimiento','Alerta','Fuera de servicio'].indexOf(worst)?asset.status:worst
+),'Operativo');
+const countStatus=(assets,status)=>assets.filter(asset=>asset.status===status).length;
+const areaList=document.querySelector('#area-list');
+const inspector=document.querySelector('#inspector');
+const labelsRoot=document.querySelector('#scene-labels');
+const fatal=document.querySelector('#fatal');
+let selectedArea=null;
+let selectedAsset=null;
+let renderer,scene,camera,raycaster,modelRoot;
+let viewportWidth=innerWidth,viewportHeight=innerHeight;
+let yaw=.68,pitch=.67,radius=86,targetRadius=86;
+let cameraTarget,targetGoal,pointer;
+const assetRoots=[];
+const areaTags=[];
+const animatedObjects=[];
+const materials={};
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function showFatal(message){
+  document.querySelector('#fatal-message').textContent=message;
+  fatal.classList.add('show');
+}
+function makeMaterial(color,metalness=0,roughness=.7,extra={}){
+  return new THREE.MeshStandardMaterial({color,metalness,roughness,...extra});
+}
+function addMesh(parent,geometry,material,x,y,z,options={}){
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.position.set(x,y,z);
+  mesh.castShadow=options.castShadow!==false;
+  mesh.receiveShadow=options.receiveShadow!==false;
+  if(options.rotation)mesh.rotation.set(options.rotation[0],options.rotation[1],options.rotation[2]);
+  if(options.scale)mesh.scale.set(options.scale[0],options.scale[1],options.scale[2]);
+  parent.add(mesh);
+  return mesh;
+}
+function mergeMeshes(root,excludeEquipment){
+  root.updateWorldMatrix(true,true);
+  const inverse=root.matrixWorld.clone().invert();
+  const dynamicRoots=new Set(animatedObjects.map(item=>item.object));
+  const batches=new Map();
+  const originals=[];
+  root.traverse(mesh=>{
+    if(!mesh.isMesh||mesh===root||Array.isArray(mesh.material))return;
+    let node=mesh;
+    let skip=false;
+    while(node&&node!==root){
+      if(dynamicRoots.has(node)||(excludeEquipment&&node.userData.assetId)){skip=true;break;}
+      node=node.parent;
+    }
+    if(skip)return;
+    const geometry=mesh.geometry.clone();
+    geometry.applyMatrix4(inverse.clone().multiply(mesh.matrixWorld));
+    if(!batches.has(mesh.material))batches.set(mesh.material,[]);
+    batches.get(mesh.material).push(geometry);
+    originals.push(mesh);
+  });
+  for(const [material,geometries] of batches){
+    const positions=[],normals=[],uvs=[],indices=[];
+    let vertexOffset=0;
+    geometries.forEach(geometry=>{
+      const position=geometry.getAttribute('position');
+      const normal=geometry.getAttribute('normal');
+      const uv=geometry.getAttribute('uv');
+      positions.push(...position.array);
+      if(normal)normals.push(...normal.array);
+      if(uv)uvs.push(...uv.array);
+      if(geometry.index){
+        for(const index of geometry.index.array)indices.push(index+vertexOffset);
+      }else{
+        for(let i=0;i<position.count;i++)indices.push(i+vertexOffset);
+      }
+      vertexOffset+=position.count;
+      geometry.dispose();
+    });
+    const merged=new THREE.BufferGeometry();
+    merged.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    if(normals.length)merged.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+    if(uvs.length)merged.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+    merged.setIndex(indices);
+    merged.computeBoundingSphere();
+    const mesh=new THREE.Mesh(merged,material);
+    mesh.castShadow=true;
+    mesh.receiveShadow=true;
+    root.add(mesh);
+  }
+  originals.forEach(mesh=>{
+    mesh.parent.remove(mesh);
+    mesh.geometry.dispose();
+  });
+}
+function addBox(parent,x,y,z,w,h,d,material,options={}){
+  return addMesh(parent,new THREE.BoxGeometry(w,h,d),material,x,y,z,options);
+}
+function addCylinder(parent,x,y,z,radiusTop,radiusBottom,height,material,segments=16,rotation=[0,0,0]){
+  return addMesh(parent,new THREE.CylinderGeometry(radiusTop,radiusBottom,height,segments),material,x,y,z,{rotation});
+}
+function addPipe(parent,start,end,radius,material){
+  const a=new THREE.Vector3(start[0],start[1],start[2]);
+  const b=new THREE.Vector3(end[0],end[1],end[2]);
+  const direction=new THREE.Vector3().subVectors(b,a);
+  const mesh=addMesh(parent,new THREE.CylinderGeometry(radius,radius,direction.length(),8),material,
+    (a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
+  return mesh;
+}
+function addTube(parent,points,radius,material){
+  const curve=new THREE.CatmullRomCurve3(points.map(point=>new THREE.Vector3(point[0],point[1],point[2])));
+  const geometry=new THREE.TubeGeometry(curve,Math.max(20,points.length*10),radius,8,false);
+  return addMesh(parent,geometry,material,0,0,0);
+}
+function addBand(parent,x,y,z,radius,material,tube=.028){
+  return addMesh(parent,new THREE.TorusGeometry(radius,tube,6,24),material,x,y,z,{rotation:[Math.PI/2,0,0]});
+}
+function addColumn(parent,x,z,height=4.2,radius=.38){
+  const bottom=.23;
+  addCylinder(parent,x,bottom+height/2,z,radius*.92,radius,height,materials.steel,24);
+  addCylinder(parent,x,bottom+.12,z,radius*1.12,radius*1.12,.18,materials.trim,20);
+  addCylinder(parent,x,bottom+height-.08,z,radius*.94,radius*.94,.18,materials.trim,20);
+  for(let i=1;i<5;i++)addBand(parent,x,bottom+height*i/5,z,radius*1.03,materials.trim,.018);
+  const deckY=bottom+height*.68;
+  addBand(parent,x,deckY,z,radius*1.72,materials.safety,.045);
+  for(let i=0;i<8;i++){
+    const angle=Math.PI*2*i/8;
+    const px=x+Math.sin(angle)*radius*1.72;
+    const pz=z+Math.cos(angle)*radius*1.72;
+    addPipe(parent,[px,deckY,pz],[px,deckY+.42,pz],.025,materials.safety);
+  }
+  for(const side of [-1,1]){
+    const lx=x+side*radius*.75;
+    addPipe(parent,[lx,bottom+.2,z-radius*.86],[lx,deckY+.02,z-radius*.86],.026,materials.safety);
+    for(let i=0;i<8;i++){
+      const y=bottom+.34+i*(deckY-bottom-.38)/7;
+      addPipe(parent,[lx,y,z-radius*.9],[lx+side*.12,y,z-radius*.9],.014,materials.safety);
+    }
+  }
+}
+function addVessel(parent,x,z,length=2.2,radius=.34){
+  addCylinder(parent,x,.67,z,radius,radius,length,materials.steel,20,[0,0,Math.PI/2]);
+  addCylinder(parent,x-length/2,.67,z,radius*.93,radius*.93,.1,materials.trim,16,[0,0,Math.PI/2]);
+  addCylinder(parent,x+length/2,.67,z,radius*.93,radius*.93,.1,materials.trim,16,[0,0,Math.PI/2]);
+  for(const offset of [-length*.31,length*.31]){
+    addBox(parent,x+offset,.28,z,.12,.48,radius*1.42,materials.trim);
+  }
+  addBand(parent,x,.67,z,radius*1.05,materials.trim,.024);
+}
+function addPump(parent,x,z){
+  addBox(parent,x-.3,.55,z,.74,.62,.56,materials.machine);
+  addCylinder(parent,x+.28,.57,z,.22,.22,.6,materials.steel,16,[Math.PI/2,0,0]);
+  addBox(parent,x-.3,.91,z,.84,.09,.62,materials.trim);
+  addPipe(parent,[x+.55,.58,z],[x+.8,.58,z],.055,materials.pipe);
+}
+function addCooler(parent,x,z){
+  const frameX=1.65,frameZ=1.15,top=2.15;
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+    addBox(parent,x+sx*frameX/2,top/2,z+sz*frameZ/2,.09,top,.09,materials.trim);
+  }
+  addBox(parent,x,1.66,z,frameX,.42,frameZ,materials.machine);
+  for(let i=0;i<6;i++)addBox(parent,x-frameX*.4+i*frameX*.16,1.66,z,.035,.45,frameZ*.9,materials.steel);
+  let fanIndex=0;
+  for(const fanX of [x-.42,x+.42]){
+    const fan=new THREE.Group();
+    fan.position.set(fanX,top+.035,z);
+    addCylinder(fan,0,0,0,.26,.26,.08,materials.trim,20);
+    for(let i=0;i<4;i++){
+      const blade=addBox(fan,0,.055,0,.08,.025,.42,materials.steel,{rotation:[0,i*Math.PI/2,0]});
+      blade.position.y=.045;
+    }
+    parent.add(fan);
+    animatedObjects.push({object:fan,axis:'y',speed:.82+fanIndex++*.13});
+  }
+}
+function makeGroundTexture(){
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=512;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#92805f';
+  ctx.fillRect(0,0,512,512);
+  let seed=8127;
+  const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<3200;i++){
+    const shade=random()>.52?'rgba(224,201,156,.12)':'rgba(54,44,31,.1)';
+    const r=.35+random()*1.8;
+    ctx.fillStyle=shade;
+    ctx.beginPath();
+    ctx.ellipse(random()*512,random()*512,r*1.8,r,random()*Math.PI,0,Math.PI*2);
+    ctx.fill();
+  }
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.repeat.set(10,8);
+  texture.colorSpace=THREE.SRGBColorSpace;
+  return texture;
+}
+function buildEnvironment(){
+  const groundGeometry=new THREE.PlaneGeometry(140,110,56,44);
+  const positions=groundGeometry.attributes.position;
+  for(let i=0;i<positions.count;i++){
+    const x=positions.getX(i),z=positions.getY(i);
+    const distance=Math.hypot(x,z);
+    const rise=Math.max(0,distance-31);
+    positions.setZ(i,Math.sin(x*.15+z*.08)*.1+Math.cos(z*.2)*.08+Math.min(rise*.018,.55));
+  }
+  groundGeometry.computeVertexNormals();
+  const ground=new THREE.Mesh(groundGeometry,makeMaterial('#ffffff',0,.98,{map:makeGroundTexture()}));
+  ground.rotation.x=-Math.PI/2;
+  ground.receiveShadow=true;
+  modelRoot.add(ground);
+  const roadMat=materials.road;
+  addBox(modelRoot,0,.035,3.8,66,.055,3.25,roadMat,{castShadow:false});
+  for(let x=-31;x<33;x+=4.2)addBox(modelRoot,x,.067,3.8,.9,.008,.07,materials.paint,{castShadow:false,receiveShadow:false});
+  addBox(modelRoot,-1,.04,-4.8,58,.045,1.25,materials.track,{castShadow:false});
+  for(let i=0;i<9;i++){
+    const rock=addMesh(modelRoot,new THREE.IcosahedronGeometry(.65+(i%4)*.16,1),materials.rock,
+      -43+(i*37)%86,.18,-29+(i*23)%58,{scale:[1.4,.45,.8]});
+    rock.rotation.y=(i*1.17)%Math.PI;
+  }
+}
+function buildAreaPad(area){
+  addBox(modelRoot,area.x,.17,area.z,area.w,.25,area.d,materials.concrete);
+  addBox(modelRoot,area.x,.305,area.z,area.w-.24,.035,area.d-.24,materials.padtop,{castShadow:false});
+  const corners=[[-1,-1],[1,-1],[-1,1],[1,1]];
+  corners.forEach(([sx,sz])=>{
+    const x=area.x+sx*(area.w/2-.16),z=area.z+sz*(area.d/2-.16);
+    addBox(modelRoot,x,.62,z,.09,.9,.09,materials.safety);
+    addBox(modelRoot,x,.97,z,.09,.07,.09,materials.safety);
+  });
+  const left=area.x-area.w/2+.16,right=area.x+area.w/2-.16;
+  const front=area.z-area.d/2+.16,back=area.z+area.d/2-.16;
+  for(const y of [.57,.97]){
+    addPipe(modelRoot,[left,y,front],[right,y,front],.022,materials.safety);
+    addPipe(modelRoot,[left,y,back],[right,y,back],.022,materials.safety);
+    addPipe(modelRoot,[left,y,front],[left,y,back],.022,materials.safety);
+    addPipe(modelRoot,[right,y,front],[right,y,back],.022,materials.safety);
+  }
+  const items=assetsByArea[area.id];
+  const columns=items.length>3?3:items.length;
+  const rows=Math.ceil(items.length/columns);
+  items.forEach((asset,index)=>{
+    const col=index%columns,row=Math.floor(index/columns);
+    const dx=(col-(columns-1)/2)*2.65;
+    const dz=(row-(rows-1)/2)*2.15;
+    const root=new THREE.Group();
+    root.position.set(area.x+dx,.34,area.z+dz);
+    root.userData={assetId:asset.id,areaId:area.id};
+    modelRoot.add(root);
+    buildEquipment(root,asset);
+    assetRoots.push(root);
+  });
+  const tag=document.createElement('button');
+  tag.type='button';
+  tag.className='scene-tag';
+  tag.setAttribute('aria-pressed','false');
+  tag.setAttribute('aria-label',`${area.name}, ${items.length} equipos, estado ${areaStatus(area)}`);
+  tag.innerHTML=`<i class="status-dot ${statusClass[areaStatus(area)]}"></i><span class="tag-name">${area.name}</span><span class="tag-count">${String(items.length).padStart(2,'0')}</span>`;
+  tag.addEventListener('click',()=>selectArea(area.id,true));
+  labelsRoot.appendChild(tag);
+  areaTags.push({area,element:tag});
+}
+function buildEquipment(parent,asset){
+  const dotColor=asset.status==='Operativo'?0x66d29a:asset.status==='Alerta'?0xf2c361:asset.status==='Mantenimiento'?0x79bdf0:0xff8173;
+  addBox(parent,0,.055,0,1.2,.11,1.05,materials.concrete);
+  const led=addMesh(parent,new THREE.SphereGeometry(.075,10,8),makeMaterial(dotColor,.1,.3,{emissive:dotColor,emissiveIntensity:.28}),.54,.22,.42);
+  led.userData.decorative=true;
+  const k=asset.kind;
+  if(k==='well'){
+    addBox(parent,0,.32,0,.62,.3,.5,materials.machine);
+    addCylinder(parent,0,1.2,0,.12,.17,1.55,materials.steel,14);
+    addBox(parent,0,1.85,0,.74,.12,.2,materials.safety);
+    addPipe(parent,[-.62,.45,0],[.62,.45,0],.07,materials.pipe);
+    addPipe(parent,[0,.82,0],[.4,.82,0],.06,materials.safety);
+  }else if(k==='column'){
+    const height=asset.id==='estabilizadora'?4.8:4.15;
+    addColumn(parent,0,0,height,asset.id==='estabilizadora'?.43:.34);
+    addPipe(parent,[0,4.4,0],[.65,4.4,0],.045,materials.pipe);
+  }else if(k==='tank'){
+    addCylinder(parent,0,1.12,0,.72,.72,1.65,materials.steel,32);
+    addCylinder(parent,0,1.97,0,.72,.72,.08,materials.trim,32);
+    addMesh(parent,new THREE.ConeGeometry(.72,.24,32),materials.steel,0,2.1,0);
+    addBand(parent,0,.42,0,.74,materials.trim,.035);
+    addPipe(parent,[.6,.4,0],[1,.4,.4],.045,materials.pipe);
+  }else if(k==='vessel'||k==='slug'){
+    addVessel(parent,0,0,k==='slug'?2.7:2.25,k==='slug'?.36:.31);
+    if(k==='slug'){
+      addVessel(parent,0,.72,2.7,.29);
+      addVessel(parent,0,-.72,2.7,.29);
+      for(const z of [-.9,0,.9])addBox(parent,0,.28,z,.16,.48,.15,materials.trim);
+      addPipe(parent,[-1.4,1.25,-.72],[1.4,1.25,-.72],.055,materials.pipe);
+    }else{
+      addPipe(parent,[0,.85,0],[0,1.12,0],.06,materials.safety);
+      addCylinder(parent,0,1.24,0,.12,.12,.2,materials.trim,12);
+    }
+  }else if(k==='filters'){
+    for(const x of [-.45,0,.45]){
+      addCylinder(parent,x,.89,0,.18,.2,1.05,materials.steel,18);
+      addCylinder(parent,x,1.43,0,.22,.22,.12,materials.trim,18);
+      addPipe(parent,[x,.42,0],[x,.25,.35],.045,materials.pipe);
+    }
+    addPipe(parent,[-.65,1.38,0],[.65,1.38,0],.045,materials.pipe);
+  }else if(k==='water'){
+    addBox(parent,0,.64,0,1.45,.95,.9,materials.machine);
+    addBox(parent,0,1.15,0,1.52,.08,.96,materials.trim);
+    addBox(parent,-.4,1.2,0,.07,.18,.07,materials.safety);
+    addCylinder(parent,.35,.4,.58,.22,.22,.1,materials.trim,16);
+  }else if(k==='heater'){
+    addBox(parent,0,.72,0,1.1,1.12,.86,materials.machine);
+    addBox(parent,0,1.31,0,1.16,.11,.91,materials.trim);
+    addCylinder(parent,.33,1.65,-.18,.09,.12,.68,materials.steel,12);
+    addPipe(parent,[-.62,.42,0],[-.91,.42,.3],.05,materials.pipe);
+    addBox(parent,-.2,.66,.44,.28,.3,.035,materials.safety);
+  }else if(k==='rig'){
+    const top=[0,3.9,0],base=1.05;
+    for(const [x,z] of [[-.5,-.4],[.5,-.4],[-.5,.4],[.5,.4]]){
+      addPipe(parent,[x,.25,z],top,.045,materials.trim);
+      addPipe(parent,[x,.85,z],[0,2.25,0],.026,materials.safety);
+    }
+    addPipe(parent,[-.65,3.9,0],[.65,3.9,0],.045,materials.safety);
+    addBox(parent,0,.38,0,1.1,.18,.92,materials.machine);
+    addCylinder(parent,0,2.2,0,.09,.09,2.8,materials.pipe,12);
+    addBox(parent,0,.78,-.56,.36,.45,.24,materials.safety);
+  }else if(k==='manifold'){
+    addPipe(parent,[-1,.83,0],[1,.83,0],.105,materials.pipe);
+    for(const x of [-.78,-.26,.26,.78]){
+      addPipe(parent,[x,.83,0],[x,.35,.35],.055,materials.steel);
+      addCylinder(parent,x,.88,0,.18,.18,.12,materials.safety,12,[Math.PI/2,0,0]);
+    }
+  }else if(k==='pump'){
+    addPump(parent,0,0);
+    addBox(parent,-.35,1.12,0,.72,.08,.58,materials.trim);
+  }else if(k==='turbine'||k==='compressor'){
+    const width=k==='compressor'?1.65:1.35;
+    addBox(parent,0,.63,0,width,1.08,.9,materials.machine);
+    addBox(parent,0,1.2,0,width+.1,.12,.96,materials.trim);
+    addCylinder(parent,-width*.4,.66,0,.22,.24,.8,materials.steel,20,[Math.PI/2,0,0]);
+    addCylinder(parent,width*.38,.7,0,.24,.28,.82,materials.trim,20,[Math.PI/2,0,0]);
+    addPipe(parent,[-.85,1.3,0],[-.85,2.35,0],.065,materials.pipe);
+    addPipe(parent,[.6,1.25,0],[1.05,1.25,.25],.055,materials.safety);
+    for(let i=0;i<5;i++)addBox(parent,-.48+i*.24,1.3,.47,.035,.38,.025,materials.steel);
+  }else if(k==='coldbox'){
+    addBox(parent,0,1.02,0,1.25,1.65,1.1,materials.steel);
+    for(let i=0;i<7;i++)addBox(parent,-.48+i*.16,1.05,.57,.035,1.45,.035,materials.trim);
+    addBox(parent,0,1.92,0,1.34,.1,1.18,materials.safety);
+    addPipe(parent,[-.62,.45,0],[-1,.45,-.2],.05,materials.pipe);
+  }else if(k==='cooler'){
+    addCooler(parent,0,0);
+  }else if(k==='meter'){
+    for(const x of [-.45,0,.45]){
+      addPipe(parent,[x,.38,-.55],[x,.38,.55],.09,materials.pipe);
+      addBox(parent,x,.77,0,.13,.68,.13,materials.trim);
+    }
+    addBox(parent,0,1.16,0,1.25,.12,.22,materials.safety);
+    addPipe(parent,[-.62,.34,-.55],[.62,.34,-.55],.06,materials.steel);
+  }else if(k==='cabinet'){
+    addBox(parent,0,.81,0,.85,1.3,.64,materials.machine);
+    addBox(parent,0,.82,.34,.6,.92,.035,materials.steel);
+    addBox(parent,.28,1.23,.37,.045,.045,.025,materials.safety);
+    addPipe(parent,[-.36,.3,0],[-.36,.1,-.38],.035,materials.pipe);
+  }else if(k==='loading'){
+    for(const x of [-.55,.55]){
+      addBox(parent,x,.98,0,.1,1.8,.1,materials.trim);
+      addPipe(parent,[x,.72,-.1],[x,.72,.65],.055,materials.pipe);
+      addPipe(parent,[x,.72,.65],[x,1.75,.65],.05,materials.safety);
+    }
+    addPipe(parent,[-.62,1.88,0],[.62,1.88,0],.055,materials.pipe);
+    addPump(parent,0,0);
+  }else if(k==='flare'){
+    const height=8.5;
+    addCylinder(parent,0,height/2,0,.095,.24,height,materials.trim,12);
+    addCylinder(parent,0,height+.05,0,.15,.1,.2,materials.safety,12);
+    for(const angle of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
+      const x=Math.sin(angle)*.9,z=Math.cos(angle)*.9;
+      addPipe(parent,[0,.4,0],[x,height*.62,z],.024,materials.safety);
+    }
+    for(let y=1.2;y<height*.72;y+=1.3)addBand(parent,0,y,0,.09,materials.safety,.02);
+    const flame=addMesh(parent,new THREE.ConeGeometry(.18,.85,9),materials.flame,0,height+.48,0);
+    const glow=addMesh(parent,new THREE.SphereGeometry(.13,10,8),materials.flame,0,height+.8,0);
+    animatedObjects.push({object:flame,axis:'flame',speed:1},{object:glow,axis:'flame',speed:1});
+  }else if(k==='pilot'){
+    for(const x of [-.38,0,.38]){
+      addCylinder(parent,x,.97,0,.055,.07,1.7,materials.steel,10);
+      addCylinder(parent,x,1.86,0,.1,.1,.12,materials.safety,10);
+    }
+    addPipe(parent,[-.5,.35,0],[.5,.35,0],.035,materials.pipe);
+  }else if(k==='generator'){
+    addBox(parent,0,.77,0,1.45,1.2,.9,materials.machine);
+    addBox(parent,0,1.42,0,1.54,.11,.98,materials.trim);
+    for(let i=0;i<5;i++)addBox(parent,-.5+i*.25,.78,.47,.035,.62,.025,materials.steel);
+    addPipe(parent,[.5,1.4,0],[.5,2.35,0],.08,materials.pipe);
+    addBox(parent,-.45,1.5,-.52,.12,.12,.1,materials.safety);
+  }else if(k==='transformer'){
+    addBox(parent,0,.95,0,1.42,1.62,1.05,materials.machine);
+    for(const x of [-.62,.62])for(let i=0;i<7;i++){
+      addBox(parent,x,.42+i*.18,.12,.18,.055,.82,materials.steel);
+    }
+    for(const x of [-.36,0,.36])addCylinder(parent,x,1.92,0,.11,.13,.38,materials.trim,12);
+  }else if(k==='building'){
+    addBox(parent,0,.86,0,1.9,1.55,1.35,materials.building);
+    addBox(parent,0,1.66,0,2.02,.12,1.45,materials.trim);
+    for(const x of [-.56,0,.56])addBox(parent,x,.9,.69,.34,.58,.035,materials.glass,{castShadow:false});
+    addBox(parent,.52,.45,.7,.35,.78,.05,materials.safety);
+    addPipe(parent,[-.7,1.5,-.72],[.7,1.5,-.72],.035,materials.trim);
+  }
+}
+function buildPipelines(){
+  const route=['pad','slug','separacion','aminas','deshidratacion','dewpoint','compresion','medicion'].map(id=>areaById[id]);
+  for(let i=0;i<route.length-1;i++){
+    const start=route[i],end=route[i+1];
+    const direction=end.x>=start.x?1:-1;
+    const y=3.45+(i%2)*.22;
+    const from=[start.x+direction*2.7,y,start.z+.1];
+    const to=[end.x-direction*2.7,y,end.z+.1];
+    const points=[from,[from[0]+direction*1.1,y+.15,from[2]],[to[0]-direction*1.1,y+.15,to[2]],to];
+    addTube(modelRoot,points,.075,materials.pipe);
+    const supportCurve=new THREE.CatmullRomCurve3(points.map(point=>new THREE.Vector3(point[0],point[1],point[2])));
+    for(const t of [.22,.5,.78]){
+      const support=supportCurve.getPointAt(t);
+      addBox(modelRoot,support.x,support.y/2,support.z,.08,support.y,.08,materials.trim);
+      addBox(modelRoot,support.x,support.y+.04,support.z,.24,.08,.24,materials.trim);
+    }
+  }
+  const dewpoint=areaById.dewpoint,condensate=areaById.condensado;
+  addPipe(modelRoot,[dewpoint.x+1.6,2.25,dewpoint.z+2.7],[condensate.x-2.7,2.25,condensate.z-1.6],.055,materials.safety);
+}
+function buildPlant(){
+  modelRoot=new THREE.Group();
+  scene.add(modelRoot);
+  buildEnvironment();
+  AREA_DATA.forEach(buildAreaPad);
+  buildPipelines();
+  assetRoots.forEach(root=>mergeMeshes(root,false));
+  mergeMeshes(modelRoot,true);
+}
+function initializeScene(){
+  const canvas=document.querySelector('#scene');
+  const probe=document.createElement('canvas');
+  if(!window.THREE){showFatal('No se pudo cargar Three.js. Verificá la conexión a internet e intentá recargar la página.');return;}
+  if(!probe.getContext('webgl2')){showFatal('Este navegador no tiene WebGL 2 disponible. Activá la aceleración por hardware o usá otro navegador.');return;}
+  scene=new THREE.Scene();
+  cameraTarget=new THREE.Vector3(0,0,0);
+  targetGoal=new THREE.Vector3(0,0,0);
+  pointer=new THREE.Vector2();
+  scene.background=new THREE.Color('#bec9c8');
+  scene.fog=new THREE.Fog('#bec9c8',78,145);
+  camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,220);
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65));
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=.98;
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  materials.concrete=makeMaterial('#77746a',0,.92);
+  materials.padtop=makeMaterial('#918d81',0,.88);
+  materials.steel=makeMaterial('#b3bcb8',.72,.34);
+  materials.pipe=makeMaterial('#76827d',.78,.27);
+  materials.trim=makeMaterial('#394842',.68,.36);
+  materials.machine=makeMaterial('#56645e',.56,.48);
+  materials.safety=makeMaterial('#e0a247',.28,.46);
+  materials.building=makeMaterial('#b2b1a3',.18,.7);
+  materials.glass=makeMaterial('#4f706b',.3,.25,{emissive:'#263e3a',emissiveIntensity:.12});
+  materials.road=makeMaterial('#4b4943',0,.96);
+  materials.track=makeMaterial('#777265',0,.96);
+  materials.paint=makeMaterial('#d5bd85',0,.8);
+  materials.rock=makeMaterial('#82765d',0,.98);
+  materials.flame=makeMaterial('#ffb749',.12,.3,{emissive:'#f07a24',emissiveIntensity:1.3});
+  const ambient=new THREE.HemisphereLight('#f0f4e9','#7e694c',1.25);
+  scene.add(ambient);
+  const sun=new THREE.DirectionalLight('#fff0d4',2.5);
+  sun.position.set(-27,42,19);
+  sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);
+  sun.shadow.camera.left=-43;
+  sun.shadow.camera.right=43;
+  sun.shadow.camera.top=42;
+  sun.shadow.camera.bottom=-42;
+  sun.shadow.bias=-.00015;
+  sun.shadow.radius=3;
+  scene.add(sun);
+  const fill=new THREE.DirectionalLight('#c4d9d7',.45);
+  fill.position.set(28,18,-22);
+  scene.add(fill);
+  raycaster=new THREE.Raycaster();
+  buildPlant();
+  const flareLight=new THREE.PointLight('#f58f32',3.5,12,2);
+  const flareArea=AREA_DATA.find(area=>area.id==='antorcha');
+  flareLight.position.set(flareArea.x,9.3,flareArea.z);
+  scene.add(flareLight);
+  animatedObjects.push({object:flareLight,axis:'light',speed:1});
+  createAreaList();
+  renderInspector();
+  resizeScene();
+  requestAnimationFrame(animate);
+}
+function createAreaList(){
+  areaList.innerHTML=AREA_DATA.map((area,index)=>{
+    const assets=assetsByArea[area.id];
+    const worst=areaStatus(area);
+    return `<button type="button" class="area-button" data-area="${area.id}" aria-pressed="false">
+      <span class="area-index">${String(index+1).padStart(2,'0')}</span>
+      <span class="area-name">${area.name}</span>
+      <span class="area-count"><i class="status-dot ${statusClass[worst]}"></i>${String(assets.length).padStart(2,'0')}</span>
+    </button>`;
+  }).join('');
+  areaList.querySelectorAll('.area-button').forEach(button=>{
+    button.addEventListener('click',()=>selectArea(button.dataset.area,true));
+  });
+}
+function renderOverview(){
+  const operative=countStatus(ASSET_DATA,'Operativo');
+  const alert=countStatus(ASSET_DATA,'Alerta');
+  const maintenance=countStatus(ASSET_DATA,'Mantenimiento');
+  document.querySelector('#panel-heading').textContent='Modelo de proceso';
+  document.querySelector('#selection-index').textContent='Vista general';
+  inspector.innerHTML=`<div class="inspector-content">
+    <h3 class="inspector-title">Planta de gas Aguada Norte</h3>
+    <p class="inspector-description">Recorré las áreas de tratamiento y seleccioná cualquier equipo del modelo para consultar su estado de demostración.</p>
+    <div class="state-line"><i class="status-dot"></i><strong>Modelo interactivo listo</strong></div>
+    <div class="overview-facts">
+      <div><b>${AREA_DATA.length}</b><span>áreas representadas</span></div>
+      <div><b>${ASSET_DATA.length}</b><span>equipos modelados</span></div>
+    </div>
+    <div class="divider"></div>
+    <p class="section-label">Estado de demostración</p>
+    <dl class="fact-list">
+      <div class="fact"><dt>Operativos</dt><dd>${operative}</dd></div>
+      <div class="fact"><dt>En alerta</dt><dd>${alert}</dd></div>
+      <div class="fact"><dt>En mantenimiento</dt><dd>${maintenance}</dd></div>
+    </dl>
+    <p class="note"><strong>Datos simulados.</strong> El modelo es esquemático y no representa una instalación ni información operativa real.</p>
+  </div>`;
+}
+function renderArea(area){
+  const assets=assetsByArea[area.id];
+  document.querySelector('#panel-heading').textContent='Área seleccionada';
+  document.querySelector('#selection-index').textContent=`${String(AREA_DATA.indexOf(area)+1).padStart(2,'0')} / ${AREA_DATA.length}`;
+  inspector.innerHTML=`<div class="inspector-content">
+    <h3 class="inspector-title">${area.name}</h3>
+    <p class="inspector-description">${area.desc}</p>
+    <div class="state-line"><i class="status-dot ${statusClass[areaStatus(area)]}"></i><strong>${areaStatus(area)}</strong><span>·</span><span>${assets.length} equipos</span></div>
+    <div class="divider"></div>
+    <p class="section-label">Equipos del área</p>
+    <div class="asset-list">${assets.map(asset=>`<button type="button" class="asset-button" data-asset="${asset.id}" aria-pressed="false">
+      <i class="status-dot ${statusClass[asset.status]}"></i><span class="asset-name">${asset.name}</span><span class="asset-state">${asset.status}</span>
+    </button>`).join('')}</div>
+    <p class="note"><strong>Referencia esquemática.</strong> La ubicación y geometría de los equipos son ilustrativas.</p>
+  </div>`;
+  inspector.querySelectorAll('.asset-button').forEach(button=>{
+    button.addEventListener('click',()=>selectAsset(button.dataset.asset,true));
+  });
+}
+function renderAsset(asset){
+  const area=areaById[asset.area];
+  const healthColor=asset.health>75?'var(--green)':asset.health>45?'var(--yellow)':'var(--red)';
+  document.querySelector('#panel-heading').textContent=asset.type;
+  document.querySelector('#selection-index').textContent='Equipo';
+  inspector.innerHTML=`<div class="inspector-content">
+    <h3 class="inspector-title">${asset.name}</h3>
+    <p class="inspector-description">${area.name} · ${asset.type}</p>
+    <div class="state-line"><i class="status-dot ${statusClass[asset.status]}"></i><strong>${asset.status}</strong><span>·</span><span>ID de demo ${asset.id.toUpperCase()}</span></div>
+    <div class="health-row"><span>Índice de salud simulado</span><strong>${asset.health}%</strong></div>
+    <div class="health-track"><span style="--health:${asset.health/100};background:${healthColor}"></span></div>
+    <div class="divider"></div>
+    <p class="section-label">Área de proceso</p>
+    <button type="button" class="asset-button" data-return-area="${area.id}">
+      <i class="status-dot ${statusClass[areaStatus(area)]}"></i><span class="asset-name">${area.name}</span><span class="asset-state">Ver área</span>
+    </button>
+    <p class="note"><strong>Solo demostración.</strong> Estado e índice de salud simulados; no son telemetría real.</p>
+  </div>`;
+  inspector.querySelector('[data-return-area]').addEventListener('click',()=>selectArea(asset.area,true));
+}
+function updateSelectionStyles(){
+  areaList.querySelectorAll('.area-button').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.area===selectedArea));
+  });
+  areaTags.forEach(({area,element})=>element.setAttribute('aria-pressed',String(area.id===selectedArea)));
+  inspector.querySelectorAll('.asset-button[data-asset]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.asset===selectedAsset?.id));
+  });
+}
+function renderInspector(){
+  if(selectedAsset)renderAsset(selectedAsset);
+  else if(selectedArea)renderArea(areaById[selectedArea]);
+  else renderOverview();
+  updateSelectionStyles();
+}
+function selectArea(id,focus){
+  selectedArea=id;
+  selectedAsset=null;
+  renderInspector();
+  if(focus){
+    const area=areaById[id];
+    targetGoal.set(area.x,0,area.z);
+    targetRadius=31;
+  }
+}
+function selectAsset(id,focus){
+  const asset=ASSET_DATA.find(item=>item.id===id);
+  if(!asset)return;
+  selectedArea=asset.area;
+  selectedAsset=asset;
+  renderInspector();
+  if(focus){
+    const area=areaById[asset.area];
+    targetGoal.set(area.x,0,area.z);
+    targetRadius=20;
+  }
+}
+function updateCamera(){
+  cameraTarget.lerp(targetGoal,.075);
+  radius+=(targetRadius-radius)*.085;
+  const horizontal=Math.cos(pitch)*radius;
+  camera.position.set(
+    cameraTarget.x+Math.sin(yaw)*horizontal,
+    cameraTarget.y+Math.sin(pitch)*radius,
+    cameraTarget.z+Math.cos(yaw)*horizontal
+  );
+  camera.lookAt(cameraTarget);
+}
+function projectLabels(){
+  const leftInset=innerWidth<760?8:285;
+  const rightInset=innerWidth<760?8:320;
+  const bottomInset=innerWidth<760?innerHeight*(innerWidth<420?.36:.34)+45:54;
+  const topInset=innerWidth<760?150:70;
+  const candidates=[];
+  areaTags.forEach(({area,element})=>{
+    const position=new THREE.Vector3(area.x,4.7,area.z).project(camera);
+    const x=(position.x*.5+.5)*viewportWidth;
+    const y=(-position.y*.5+.5)*viewportHeight;
+    element.style.display='flex';
+    element.style.visibility='hidden';
+    if(position.z<1&&x>0&&x<viewportWidth&&y>topInset&&y<viewportHeight-bottomInset){
+      candidates.push({area,element,x,y,width:element.offsetWidth,height:element.offsetHeight});
+    }
+  });
+  candidates.sort((a,b)=>{
+    if(a.area.id===selectedArea)return -1;
+    if(b.area.id===selectedArea)return 1;
+    const center=viewportWidth/2;
+    return Math.abs(a.x-center)-Math.abs(b.x-center);
+  });
+  const placed=[];
+  candidates.forEach(candidate=>{
+    const minX=leftInset+candidate.width/2;
+    const maxX=viewportWidth-rightInset-candidate.width/2;
+    if(maxX<minX){candidate.element.style.display='none';return;}
+    const x=THREE.MathUtils.clamp(candidate.x,minX,maxX);
+    const y=THREE.MathUtils.clamp(candidate.y,topInset+candidate.height+10,viewportHeight-bottomInset);
+    const box={left:x-candidate.width/2,right:x+candidate.width/2,top:y-candidate.height,bottom:y};
+    const overlaps=placed.some(other=>box.left<other.right+12&&box.right>other.left-12&&box.top<other.bottom+9&&box.bottom>other.top-9);
+    if(overlaps||placed.length>=5){candidate.element.style.display='none';return;}
+    candidate.element.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;
+    candidate.element.style.visibility='visible';
+    placed.push(box);
+  });
+}
+function animate(time){
+  updateCamera();
+  const seconds=time*.001;
+  if(!reducedMotion){
+    animatedObjects.forEach(({object,axis,speed})=>{
+      if(axis==='y')object.rotation.y+=.003*speed;
+      if(axis==='flame'){
+        const flicker=1+Math.sin(seconds*11*speed)*.09+Math.sin(seconds*17)*.04;
+        object.scale.set(.9*flicker,flicker, .9*flicker);
+      }
+      if(axis==='light')object.intensity=3.1+Math.sin(seconds*9)*.35;
+    });
+  }
+  projectLabels();
+  renderer.render(scene,camera);
+  requestAnimationFrame(animate);
+}
+function resizeScene(){
+  viewportWidth=innerWidth;
+  viewportHeight=innerHeight;
+  if(!renderer||!camera)return;
+  camera.aspect=viewportWidth/viewportHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(viewportWidth,viewportHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65));
+}
+function resetView(){
+  selectedArea=null;
+  selectedAsset=null;
+  targetGoal.set(0,0,0);
+  targetRadius=86;
+  yaw=.68;
+  pitch=.67;
+  document.querySelector('#top-view').setAttribute('aria-pressed','false');
+  renderInspector();
+}
+function toggleTopView(){
+  const button=document.querySelector('#top-view');
+  const next=button.getAttribute('aria-pressed')!=='true';
+  button.setAttribute('aria-pressed',String(next));
+  pitch=next?1.38:.67;
+  targetRadius=next?108:100;
+}
+function findAssetHit(event){
+  const rect=renderer.domElement.getBoundingClientRect();
+  pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
+  pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+  raycaster.setFromCamera(pointer,camera);
+  const hit=raycaster.intersectObjects(assetRoots,true).find(result=>{
+    let node=result.object;
+    while(node&&node!==modelRoot){
+      if(node.userData.assetId)return true;
+      node=node.parent;
+    }
+    return false;
+  });
+  if(!hit)return null;
+  let node=hit.object;
+  while(node&&node!==modelRoot&&!node.userData.assetId)node=node.parent;
+  return node?.userData.assetId||null;
+}
+function installControls(){
+  const canvas=renderer.domElement;
+  let down=null;
+  let moved=false;
+  canvas.addEventListener('pointerdown',event=>{
+    if(event.button!==0&&event.pointerType==='mouse')return;
+    down={x:event.clientX,y:event.clientY};
+    moved=false;
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove',event=>{
+    if(down){
+      const dx=event.clientX-down.x,dy=event.clientY-down.y;
+      if(Math.abs(dx)+Math.abs(dy)>2)moved=true;
+      yaw-=dx*.006;
+      pitch=THREE.MathUtils.clamp(pitch+dy*.004,.16,1.48);
+      down={x:event.clientX,y:event.clientY};
+    }else if(event.pointerType==='mouse'){
+      const hit=findAssetHit(event);
+      canvas.style.cursor=hit?'pointer':'grab';
+    }
+  });
+  const finish=event=>{
+    if(!down)return;
+    canvas.releasePointerCapture(event.pointerId);
+    if(!moved){
+      const hit=findAssetHit(event);
+      if(hit)selectAsset(hit,true);
+    }
+    down=null;
+  };
+  canvas.addEventListener('pointerup',finish);
+  canvas.addEventListener('pointercancel',event=>{down=null;if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);});
+  canvas.addEventListener('wheel',event=>{
+    event.preventDefault();
+    targetRadius=THREE.MathUtils.clamp(targetRadius*Math.exp(event.deltaY*.001),25,112);
+  },{passive:false});
+  document.querySelector('#reset-view').addEventListener('click',resetView);
+  document.querySelector('#top-view').addEventListener('click',toggleTopView);
+  addEventListener('resize',resizeScene);
+  addEventListener('keydown',event=>{
+    if(event.key==='Home'){event.preventDefault();resetView();}
+    if(event.key==='Escape'){selectedAsset=null;selectedArea=null;renderInspector();}
+    if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
+      const current=Math.max(0,AREA_DATA.findIndex(area=>area.id===selectedArea));
+      const step=event.key==='ArrowRight'?1:-1;
+      selectArea(AREA_DATA[(current+step+AREA_DATA.length)%AREA_DATA.length].id,true);
+    }
+  });
+}
+if(!window.THREE){
+  showFatal('No se pudo cargar Three.js. Verificá la conexión a internet e intentá recargar la página.');
+}else{
+  initializeScene();
+  if(renderer)installControls();
+}
+</script>
+</body>
+</html>
