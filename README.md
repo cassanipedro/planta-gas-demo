@@ -1,7 +1,7 @@
 # Planta de gas Aguada Norte · gemelo digital (demo)
 
 Demo interactiva del gemelo digital de una planta de tratamiento de gas y su yacimiento.
-Una cámara virtual recorre las instalaciones sobre una imagen aérea 4K generada con IA.
+La vista aérea recorre las instalaciones sobre una imagen 4K; la versión 3D ofrece un modelo esquemático explorable.
 Cada área incluye indicadores simulados en tiempo real y fichas de estado y detalle técnico de los equipos.
 
 ## Cómo ejecutar la demo
@@ -49,6 +49,7 @@ y entrá a http://localhost:8765.
 | Archivo | Qué es |
 |---|---|
 | `index.html` | Versión actual: planta realista, cámara continua tipo dron |
+| `version-3d.html` | Explorador 3D esquemático e interactivo de las áreas y sus equipos |
 | `version-maqueta.html` | Versión anterior: estilo maqueta, una imagen por área |
 | `version-petroleo.html` | Primera versión: yacimiento de petróleo |
 | `img/planta/` | Foto aérea 4K, miniatura y mosaicos de alta resolución |

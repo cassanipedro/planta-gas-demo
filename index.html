@@ -154,6 +154,7 @@ body.drone #topleft,body.drone #topcenter,body.drone #summary,body.drone #mini{o
 .pill{display:inline-flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--glass-br);
   border-radius:999px;padding:9px 16px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
   font-size:13px;cursor:pointer;transition:border-color .2s,background .2s,opacity .4s;white-space:nowrap;}
+.pill-link{text-decoration:none;}
 .pill:hover{border-color:rgba(255,255,255,.42);}
 .pill:focus-visible,.chip:focus-visible,#zpanel button:focus-visible,#card .close:focus-visible,#mini:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 .pill.static{cursor:default;}
@@ -344,6 +345,7 @@ body.zone .aerial-only{display:none !important;}
     <div class="s">Seleccioná un área para sobrevolarla · arrastrá o usá la rueda para navegar</div>
   </div>
   <div id="topright">
+    <a class="pill pill-link" href="version-3d.html">Explorar en 3D</a>
     <button class="pill" id="tourBtn" aria-pressed="false"></button>
     <div id="mini" role="button" tabindex="0" aria-label="Minimapa: tocá para mover la cámara"><img src="img/planta/aerea-sm.jpg" alt=""><i id="miniView"></i></div>
   </div>
